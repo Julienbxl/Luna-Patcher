@@ -31,6 +31,8 @@ You must provide the APK yourself.
 
 The patched APK must be installed manually on your Android TV device.
 
+Find the step-by-step instructions at https://youtu.be/mddyKhwRRps
+
 ## Download
 
 The latest version is available under **Releases**.
