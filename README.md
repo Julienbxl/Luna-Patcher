@@ -1,4 +1,4 @@
-Luna Patcher · TCL Edition
+# Luna Patcher · TCL Edition
 
 This Windows tool fixes a game launch issue in Amazon Luna for Android TV on the **TCL 43A400Pro**. Luna asked the Realtek video decoder to start at 4K for a 1080p H.264 stream, sending the player back to the profile selection screen. The patch starts the decoder at the resolution negotiated with the Luna server and keeps low-latency mode enabled.
 
