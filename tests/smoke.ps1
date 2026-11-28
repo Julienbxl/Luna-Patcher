@@ -47,8 +47,9 @@ try {
     $inputApk = Join-Path $dir ('test - ' + $original.Name)
     Copy-Item -LiteralPath $original.FullName -Destination $inputApk
     $before = (Get-FileHash -LiteralPath $inputApk).Hash
-    $result = Join-Path $dir 'sortie (TCL) & 1080p.apk'
-    $null = Invoke-Patch $inputApk $result 0
+    $result = Join-Path $dir 'output (TCL) & 1080p.apk'
+    $progress = Invoke-Patch $inputApk $result 0
+    if (!$progress.Contains('Applying the low-latency codec filter')) { throw 'Expected English progress messages.' }
     if ((Get-FileHash -LiteralPath $inputApk).Hash -ne $before) { throw 'Input changed.' }
     $zip = [IO.Compression.ZipFile]::OpenRead($result)
     try {
@@ -90,7 +91,9 @@ try {
     } finally { $zip.Dispose() }
     $rejected = Join-Path $scratch 'rejected.apk'
     $message = Invoke-Patch $bad $rejected 1
-    if ((Test-Path -LiteralPath $rejected) -or $message -notmatch 'SHA-256') { throw 'Unknown native library was not diagnosed.' }
+    if ((Test-Path -LiteralPath $rejected) -or !$message.Contains('Unexpected armeabi-v7a decoder library (SHA-256 ')) {
+        throw 'Expected an English error identifying the unknown native library.'
+    }
     Write-Output 'PASS: original name, special characters, bundled Java, ARM payloads, signature and failure paths.'
 } finally {
     $dir = Get-Item -LiteralPath $scratch

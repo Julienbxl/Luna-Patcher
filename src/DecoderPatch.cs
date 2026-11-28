@@ -68,10 +68,10 @@ namespace LunaPatcher
             string hash = Hash(new MemoryStream(data));
             if (hash == PatchedHash) return;
             if (hash != OriginalHash || !data.Skip(Offset).Take(before.Length).SequenceEqual(before))
-                throw new InvalidDataException("Bibliothèque de décodage inattendue : " + path);
+                throw new InvalidDataException("Unexpected decoder library." + Environment.NewLine + path);
             Buffer.BlockCopy(after, 0, data, Offset, after.Length);
             if (Hash(new MemoryStream(data)) != PatchedHash)
-                throw new InvalidDataException("Échec de vérification du correctif vidéo.");
+                throw new InvalidDataException("The patched decoder library failed verification.");
             File.WriteAllBytes(path, data);
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,6 +13,7 @@ namespace LunaPatcher
         [STAThread]
         private static int Main(string[] args)
         {
+            CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
             if (args.Length != 0)
             {
                 Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true });
@@ -19,7 +21,7 @@ namespace LunaPatcher
                 if ((args.Length != 3 && args.Length != 4) || args[0] != "--patch" ||
                     (args.Length == 4 && args[3] != "--latency-only"))
                 {
-                    Console.Error.WriteLine("LunaPatcher.exe --patch <source.apk> <sortie.apk> [--latency-only]");
+                    Console.Error.WriteLine("LunaPatcher.exe --patch <input.apk> <output.apk> [--latency-only]");
                     return 2;
                 }
                 try
@@ -39,18 +41,19 @@ namespace LunaPatcher
 
     internal sealed class MainWindow : Form
     {
+        private const string ApkFilter = "APK files (*.apk)|*.apk";
         private readonly TextBox source = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
-        private readonly Button browse = new Button { Text = "Parcourir…", AutoSize = true };
+        private readonly Button browse = new Button { Text = "Browse…", AutoSize = true };
         private readonly CheckBox adapt = new CheckBox {
-            Text = "Adapter le décodeur à la résolution négociée (TCL)", Checked = true, AutoSize = true
+            Text = "Use negotiated stream resolution (TCL)", Checked = true, AutoSize = true
         };
-        private readonly Button create = new Button { Text = "Créer l’APK signé…", AutoSize = true, Enabled = false };
-        private readonly Label status = new Label { Text = "Choisis l’APK Amazon Luna pour Android TV.", AutoEllipsis = true, Dock = DockStyle.Fill };
+        private readonly Button create = new Button { Text = "Create signed APK…", AutoSize = true, Enabled = false };
+        private readonly Label status = new Label { Text = "Select your Amazon Luna APK for Android TV.", AutoEllipsis = true, Dock = DockStyle.Fill };
         private bool busy;
 
         internal MainWindow()
         {
-            Text = "Luna Patcher";
+            Text = "Luna Patcher · TCL Edition";
             Font = new Font("Segoe UI", 10f);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(610, 225);
@@ -61,7 +64,7 @@ namespace LunaPatcher
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             for (int i = 0; i < 4; i++) grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            var heading = new Label { Text = "APK Amazon Luna", AutoSize = true };
+            var heading = new Label { Text = "Amazon Luna APK", AutoSize = true };
             grid.Controls.Add(heading, 0, 0);
             grid.Controls.Add(source, 0, 1);
             grid.Controls.Add(browse, 1, 1);
@@ -79,12 +82,12 @@ namespace LunaPatcher
 
         private void SelectInput(object sender, EventArgs e)
         {
-            using (var picker = new OpenFileDialog { Filter = "Application Android (*.apk)|*.apk", Title = "Choisir l’APK Amazon Luna" })
+            using (var picker = new OpenFileDialog { Filter = ApkFilter, Title = "Select the Amazon Luna APK" })
             {
                 if (picker.ShowDialog(this) != DialogResult.OK) return;
                 source.Text = picker.FileName;
                 create.Enabled = true;
-                status.Text = "Prêt.";
+                status.Text = "Ready to patch.";
             }
         }
 
@@ -95,8 +98,8 @@ namespace LunaPatcher
             using (var picker = new SaveFileDialog {
                 FileName = String.Equals(Path.GetFileName(input), "LunaPatched.apk", StringComparison.OrdinalIgnoreCase)
                     ? "LunaPatched-TCL.apk" : "LunaPatched.apk",
-                InitialDirectory = Path.GetDirectoryName(input), Title = "Enregistrer l’APK corrigé",
-                Filter = "Application Android (*.apk)|*.apk", DefaultExt = "apk", OverwritePrompt = true
+                InitialDirectory = Path.GetDirectoryName(input), Title = "Save the patched APK",
+                Filter = ApkFilter, DefaultExt = "apk", OverwritePrompt = true
             })
             {
                 if (picker.ShowDialog(this) != DialogResult.OK) return;
@@ -109,12 +112,12 @@ namespace LunaPatcher
             try
             {
                 await Task.Run(() => Patcher.Run(input, output, adaptSize, replace, progress.Report));
-                status.Text = "APK signé et vérifié.";
-                MessageBox.Show(this, output, "APK signé et vérifié", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                status.Text = "APK signed and verified.";
+                MessageBox.Show(this, output, "APK signed and verified", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                status.Text = "Échec du traitement.";
+                status.Text = "Patching failed.";
                 MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally { busy = false; create.Enabled = browse.Enabled = adapt.Enabled = true; }
