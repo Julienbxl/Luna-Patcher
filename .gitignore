@@ -1,0 +1,5 @@
+/artifacts/
+*.apk
+*.idsig
+*.keystore
+*.jks
