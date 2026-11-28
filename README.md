@@ -7,8 +7,8 @@ This Windows tool fixes a game launch issue in Amazon Luna for Android TV on the
 ## Patch and install the APK
 
 1. On a Windows 10 or 11 x64 PC, extract `LunaPatcher-TCL-Windows-x64.zip` and open `LunaPatcher.exe`. The ZIP includes Java, Apktool and Uber APK Signer.
-2. Click **Parcourir…** (Browse) and select your Amazon Luna APK for Android TV. **You can keep the original APKMirror filename**, including spaces, accented characters and parentheses.
-3. Leave **Adapter le décodeur à la résolution négociée (TCL)** (use the negotiated resolution) checked. Click **Créer l’APK signé…** (Create signed APK) and choose where to save it. The patcher works on a copy, signs the output and verifies its signature.
+2. Click **Browse…** and select your Amazon Luna APK for Android TV. You can keep its original filename, including the full APKMirror name. Spaces, accented characters and parentheses are supported.
+3. Leave **Use negotiated stream resolution (TCL)** checked, then click **Create signed APK…** and choose where to save the result. The patcher works on a copy and verifies the signed APK before saving it.
 4. Install the signed APK on your TV using your usual sideloading method. If your PC is already connected to the TV over ADB, run the command below from the folder containing the signed APK. Replace `TV_IP` with your TV’s IP address and use the output filename you chose.
 
 ```powershell
