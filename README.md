@@ -1,52 +1,48 @@
-# Amazon Luna Patcher
+# Luna Patcher · édition TCL
 
-A small Windows utility that patches the Amazon Luna Android TV application to improve streaming latency on compatible devices.
+Ce patcher Windows adapte le décodeur vidéo d’Amazon Luna pour Android TV à la résolution négociée avec le serveur. Sur une TCL 43A400Pro, Luna demandait au pilote Realtek de démarrer en 4K pour un flux H.264 en 1080p. Le correctif lui transmet la taille du flux et garde le mode basse latence activé.
 
-## What does it do?
+## Utiliser le patcher
 
-The patch modifies how Luna selects video codecs, allowing compatible low-latency codecs to be used.
+1. Extraire **LunaPatcher-TCL-Windows-x64.zip** dans un dossier et ouvrir **LunaPatcher.exe**. L’archive inclut Java, Apktool et l’outil de signature pour Windows 10/11 x64.
+2. Cliquer sur **Parcourir…** et sélectionner son APK Amazon Luna pour téléviseur. Le nom d’origine peut contenir des espaces, des accents ou des parenthèses.
+3. Laisser **Adapter le décodeur à la résolution négociée (TCL)** coché, cliquer sur **Créer l’APK signé…** et choisir le fichier de destination. Le patcher travaille sur une copie, signe le résultat et vérifie la signature.
+4. Transférer l’APK signé sur la TV et l’installer avec la méthode de sideload habituelle. Avec un PC déjà autorisé en ADB, la commande est `adb -s ADRESSE_TV:5555 install -r "LunaPatched.apk"`.
 
-The result can significantly reduce controller/input latency when using Amazon Luna on certain Android TV devices. Without it, the current state of the app is unplayable on Mediatek based devices.
+Android exige le même certificat pour mettre une application à jour. La signature suit le comportement d’**Uber APK Signer**. Il utilise notamment la clé de développement Android du profil Windows si elle existe, puis sa clé de test intégrée en dernier recours. Conserver la même clé pour les mises à jour. En cas de conflit avec la signature Amazon, une désinstallation efface les données locales de Luna et nécessite une reconnexion. [Documentation Android](https://developer.android.com/studio/publish/app-signing)
 
-## Compatibility
+## Compatibilité
 
-The patch has been tested on:
+| Fonction | Portée |
+| --- | --- |
+| Résolution négociée | Luna **1.14101.0018.0-release**, code **141001810**. Les empreintes des bibliothèques ARM 32 et 64 bits sont vérifiées avant modification. Une bibliothèque inconnue produit une erreur. |
+| Basse latence seule | Décocher l’option TCL pour appliquer uniquement le filtre communautaire sur une version dont la méthode de sélection des codecs est reconnue. |
+| Essai matériel | **TCL 43A400Pro**, Android TV 12, Realtek RTD2875P, ARM 32 bits. Le pilote a accepté 1920 × 1080 à 60 Hz en basse latence. Le flux a ensuite basculé en 720p et est revenu en 1080p. L’utilisateur a confirmé le fonctionnement en jeu. |
 
-- Google TV Streamer
-- MediaTek-based Android TV devices
+Le correctif se trouve dans `VideoPipeline::applyServerChannelConfig`, juste avant la création de `VideoDecoder` dans `libDCVClient.so`. Il utilise la largeur et la hauteur du flux lorsque toutes deux sont renseignées. Une taille absente conserve le comportement d’origine.
 
-Compatibility with other Android TV hardware may vary.
+## Sources et compilation
 
-## Requirements
+Pour intégrer cette édition à un fork, copier les fichiers de **LunaPatcher-TCL-sources.zip** à la racine du dépôt et fusionner le README si nécessaire. Sous Windows x64 avec .NET Framework 4.8, la compilation s’exécute depuis PowerShell.
 
-- Windows 10 or Windows 11
-- An Amazon Luna APK
-- A compatible Android TV device
+```powershell
+.\build.ps1
+```
 
-## Important
+Le script compile les sources C#, télécharge les versions épinglées des outils à la première compilation, vérifie leurs SHA-256 puis crée les deux ZIP dans `artifacts`. Le patcher distribué fonctionne hors ligne. Les deux archives sont construites à partir d’une liste explicite de fichiers.
 
-This tool does **not** include the Amazon Luna application.
+La ligne de commande utilise le même traitement que l’interface. Choisir une destination libre. Dans PowerShell, le pipeline attend la fin de l’exécutable graphique.
 
-You must provide the APK yourself.
+```powershell
+.\LunaPatcher.exe --patch ".\Amazon Luna (TV).apk" ".\LunaPatched.apk" | Out-Host
+```
 
-The patched APK must be installed manually on your Android TV device.
+Ajouter `--latency-only` après le chemin de sortie pour le filtre seul. Le test ci-dessous utilise l’archive extraite et une copie personnelle de l’APK universel de la version indiquée.
 
-Find the step-by-step instructions at https://youtu.be/mddyKhwRRps
+```powershell
+.\tests\smoke.ps1 -Patcher .\portable\LunaPatcher.exe -Apk ".\Amazon Luna (TV).apk"
+```
 
-## Download
+## Origine
 
-The latest version is available under **Releases**.
-
-## Disclaimer
-
-This is an unofficial community project and is not affiliated with or endorsed by Amazon.
-
-Amazon Luna and related trademarks are property of their respective owners.
-
-## Credits
-
-This project is based on research and a patch originally published by the Reddit user **mocelet**.
-
-Original patch:
-
-https://gist.github.com/mocelet/50d2f8ed391724b8f67a1478992fccea
+Cette édition communautaire contient une nouvelle interface et son code source. Le filtre de sélection des codecs reprend les travaux de mocelet, intégrés dans le patcher Windows de CloudGCouch. Le correctif de résolution a été testé sur TCL. [Patcher de CloudGCouch](https://github.com/CloudGCouch/Luna-Patcher) · [Travaux de mocelet](https://gist.github.com/mocelet/50d2f8ed391724b8f67a1478992fccea) · [Composants distribués](THIRD-PARTY.md)
